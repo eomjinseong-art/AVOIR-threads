@@ -7,7 +7,7 @@
 ## 동작
 | 항목 | 내용 |
 |---|---|
-| 발행 시간 | 오전 슬롯 07:47~(KST), 저녁 슬롯 20:47~(KST). 크론 지연에 대비해 슬롯마다 여러 번 깨우고 **슬롯당 1개만** 올림 |
+| 발행 시간 | 오전 슬롯 07:00–16:59, 저녁 슬롯 19:00–다음날 06:59(KST). 크론 지연·드롭에 대비해 여러 번 깨우고 **슬롯당 1개만** 올림. 새벽 03–07시 실행은 전날 저녁이 비어 있으면 저녁 글로 보정 |
 | 글 순서 | ① `content/queue.json` 위에서부터 → ② 큐가 비면 기존 구글시트 `출근룩_200_스레드용`의 '미발행' 행 |
 | 기록 | `content/state.json` (글 ID, 발행 시각, 링크). 워크플로가 자동 커밋 → 저장소가 '비활성'으로 꺼지는 것도 방지 |
 | 실패 알림 | 라벨 `autopost-alert` GitHub 이슈 **1개만** 생성(이미 열려 있으면 조용히 넘어감). 정상 발행되면 자동으로 닫힘 |
@@ -27,7 +27,7 @@
 | 이름 | 용도 |
 |---|---|
 | `THREADS_ACCESS_TOKEN` | **필수.** @avoireditor 계정 Threads 장기 액세스 토큰(60일, `threads_basic`, `threads_content_publish`) |
-| `GH_PAT` | 선택(권장). 토큰 자동 연장 후 시크릿을 다시 써 넣는 용도. Fine-grained PAT, 이 저장소만, **Secrets: Read and write** |
+| `GH_PAT` | **필수(자동 연장).** Fine-grained PAT, 이 저장소만, **Secrets: Read and write**. 없으면 주간 연장 워크플로가 실패로 끝남 |
 | `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_SHEET_ID` | 선택. 큐가 비었을 때 기존 구글시트 폴백 |
 | `THREADS_USER_ID` | 더 이상 사용 안 함 (토큰으로 `/me` 조회) |
 
