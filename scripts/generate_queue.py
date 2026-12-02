@@ -26,7 +26,7 @@ BANNED = ("진성", "로빈", "엄진성", "엄소연")
 CATEGORIES = ["데이트룩", "주말나들이", "모녀코디", "나를위한옷", "계절", "선물·기념일", "하객룩", "질문형", "출근룩"]
 OFFICE = "출근룩"
 OFFICE_MAX = 0.10
-MODEL = os.environ.get("GEMINI_MODEL") or "gemini-2.5-flash"
+MODEL = os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite"
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 
@@ -68,19 +68,23 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", "", (text or "")).strip()
 
 
-def gemini_json(prompt: str, key: str) -> dict | list:
+def gemini_json(prompt: str, key: str):
     _mask(key)
     body = json.dumps({
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.9, "responseMimeType": "application/json"},
     }).encode()
+    url = API.format(model=MODEL)
     req = urllib.request.Request(
-        API.format(model=MODEL) + "?key=" + urllib.parse.quote(key),
+        url,
         data=body,
         method="POST",
-        headers={"Content-Type": "application/json", "User-Agent": "avoir-queue-refill"},
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": key,
+            "User-Agent": "nadoo-queue-refill",
+        },
     )
-    # Do not log the full URL (contains key). Rebuild without key for errors.
     try:
         with urllib.request.urlopen(req, timeout=90) as resp:
             payload = json.loads(resp.read().decode() or "null")
@@ -91,6 +95,7 @@ def gemini_json(prompt: str, key: str) -> dict | list:
     if not text.strip():
         raise RuntimeError("Gemini returned empty text")
     return json.loads(text)
+
 
 
 def build_prompt(n: int, existing: list[dict], cats: list[str]) -> str:
@@ -191,7 +196,7 @@ def main() -> int:
         try:
             data = gemini_json(prompt, key)
         except Exception as e:
-            print(f"::error::Gemini failed: {type(e).__name__}")
+            print(f"::error::Gemini failed: {e}")
             break
         items = data.get("items") if isinstance(data, dict) else data
         if not isinstance(items, list):
