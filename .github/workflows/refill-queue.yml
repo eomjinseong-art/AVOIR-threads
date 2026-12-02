@@ -1,0 +1,41 @@
+name: refill-queue
+on:
+  schedule:
+    - cron: "40 4 * * 1"   # 13:40 KST Monday, after token-health
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Generate even if more than 3 weeks remain"
+        type: boolean
+        default: false
+      count:
+        description: "How many posts to add (0 = two weeks)"
+        type: string
+        default: "3"
+permissions:
+  contents: write
+jobs:
+  refill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Generate queue items if low
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force && 'true' || 'false' }}
+          COUNT: ${{ github.event.inputs.count || '0' }}
+        run: python3 scripts/generate_queue.py
+      - name: Commit queue
+        run: |
+          git add content/queue.json
+          if git diff --cached --quiet; then echo "no queue changes"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: refill Threads queue [skip ci]"
+          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done
+          echo "::error::queue push failed"
+          exit 1
