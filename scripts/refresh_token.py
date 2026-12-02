@@ -3,9 +3,8 @@ Threads 장기 토큰 자동 연장 (매주 실행).
 
 - Threads 장기 토큰(60일)은 만료 전이면 refresh_access_token 으로 다시 60일 연장된다.
   (발급 후 24시간이 지나야 하고, 이미 만료된 토큰은 연장 불가)
-- 새 토큰을 저장소 시크릿 THREADS_ACCESS_TOKEN 에 다시 써 넣으려면 시크릿 쓰기 권한이 있는
-  PAT 가 필요하다 → 시크릿 GH_PAT (fine-grained, 이 저장소만, Secrets: Read and write).
-- GH_PAT 가 없으면 연장은 건너뛰고 토큰 상태만 확인한다(죽었으면 이슈 1개).
+- 새 토큰을 시크릿 THREADS_ACCESS_TOKEN 에 쓰려면 GH_PAT (fine-grained, 이 저장소, Secrets: Read and write)가 필요하다.
+- GH_PAT 가 없으면 워크플로를 실패(빨간 실행)로 끝낸다. 토큰만 확인하고 연장을 버려서는 안 된다.
 토큰 값은 절대 출력하지 않는다.
 """
 import json
@@ -38,8 +37,15 @@ def main():
     print(f"[토큰] 정상 (@{username})")
 
     if not pat:
-        print("::notice::GH_PAT 시크릿이 없어 자동 연장을 건너뜁니다. 토큰은 발급 후 60일에 만료되니 그 전에 교체하거나 GH_PAT 를 등록하세요.")
-        return
+        print("::error::GH_PAT 시크릿이 없어 연장된 토큰을 THREADS_ACCESS_TOKEN 에 저장할 수 없습니다.")
+        print("https://github.com/settings/personal-access-tokens/new 에서 이 저장소만 선택하고")
+        print("Secrets: Read and write 권한인 fine-grained PAT를 만든 뒤, Actions 시크릿 GH_PAT 에 등록하세요.")
+        new = p.alert("refresh", "GH_PAT 시크릿이 없어 Threads 토큰을 자동 연장하지 못했습니다",
+                      "장기 토큰 갱신 API를 호출하기 전에 중단했습니다. "
+                      "저장소 Settings → Secrets and variables → Actions 에 `GH_PAT` 를 등록해 주세요. "
+                      "권한: 이 저장소, Secrets Read and write. "
+                      "발급: https://github.com/settings/personal-access-tokens/new")
+        sys.exit(1)
 
     q = urllib.parse.urlencode({"grant_type": "th_refresh_token", "access_token": token})
     code, res = p._request(f"https://graph.threads.net/refresh_access_token?{q}")

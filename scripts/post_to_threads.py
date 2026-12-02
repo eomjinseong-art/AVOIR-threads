@@ -179,13 +179,20 @@ def save_state(state):
 
 
 def current_slot(now):
-    """오전 슬롯 07:00~16:59, 저녁 슬롯 19:00~02:59 (KST). GitHub 크론 지연을 감안해 넓게 잡는다."""
+    """오전 슬롯 07:00~16:59, 저녁 슬롯 19:00~06:59 (KST, 자정 이후는 전날 저녁).
+
+    GitHub 크론이 수 시간 밀리면 저녁 실행이 다음날 03:00~06:59에 도착한다.
+    예전에는 이 구간을 건너뛰어 저녁 글이 사라졌다. 전날 저녁이 아직 없으면
+    그 구간을 전날 저녁 슬롯으로 처리한다. 이미 올렸으면 호출 쪽에서 건너뛴다.
+    07:00부터는 그날 오전 슬롯이다. 17:00~18:59는 발행 창이 아니다.
+    하루 최대 2개(오전 1, 저녁 1)는 슬롯 키로 유지된다.
+    """
     h = now.hour
     if 7 <= h < 17:
         return f"{now:%Y-%m-%d}-am"
     if h >= 19:
         return f"{now:%Y-%m-%d}-pm"
-    if h < 3:
+    if h < 7:
         return f"{(now - timedelta(days=1)):%Y-%m-%d}-pm"
     return None
 
@@ -255,7 +262,7 @@ def main():
     history_texts = {norm(h.get("text")) for h in history}
     if not force:
         if slot is None:
-            print("[건너뜀] 발행 시간대(오전 07–17시 / 저녁 19–03시 KST)가 아닙니다.")
+            print("[건너뜀] 발행 시간대(오전 07–17시 / 저녁 19시–다음날 07시 KST)가 아닙니다.")
             return
         if slot in state["slots"] or slot in history_slots:
             print(f"[건너뜀] 이번 슬롯({slot})에는 이미 글이 올라가 있습니다.")
