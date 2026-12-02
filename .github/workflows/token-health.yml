@@ -1,0 +1,19 @@
+name: token-health
+on:
+  schedule:
+    - cron: "0 5 * * 1"   # 14:00 KST Monday, after weekly token refresh
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check Threads token expiry
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/token_health.py
