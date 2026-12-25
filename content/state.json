@@ -559,6 +559,11 @@
    "at": "2026-12-25 02:57",
    "media_id": "17934824718431334",
    "permalink": "https://www.threads.com/@avoireditor/post/DhVynR6CWEw"
+  },
+  "B113": {
+   "at": "2026-12-25 10:26",
+   "media_id": "17930765325449921",
+   "permalink": "https://www.threads.com/@avoireditor/post/DhWmBctFvjo"
   }
  },
  "slots": {
@@ -673,6 +678,7 @@
   "2026-12-23-am": "B109",
   "2026-12-23-pm": "B110",
   "2026-12-24-am": "B111",
-  "2026-12-24-pm": "B112"
+  "2026-12-24-pm": "B112",
+  "2026-12-25-am": "B113"
  }
 }
